@@ -1610,8 +1610,8 @@ return function(mod)
       level = 45, x = 19, y = 6, range = "DOWN", sprite = "SPRITE_MONSTER" },
     { map = "SEAFOAM_ISLANDS_B4F", label = "SeafoamIslandsB4F", species = "LUGIA",
       level = 55, x = 7, y = 15, range = "DOWN", sprite = "SPRITE_BIRD" },
-    { map = "POKEMON_TOWER_7F", label = "PokemonTower7F", species = "HO_OH",
-      level = 55, x = 10, y = 5, range = "DOWN", sprite = "SPRITE_BIRD" },
+    { map = "VICTORY_ROAD_2F", label = "VictoryRoad2F", species = "HO_OH",
+      level = 55, x = 4, y = 8, range = "LEFT", sprite = "SPRITE_BIRD" },
     { map = "VIRIDIAN_FOREST", label = "ViridianForest", species = "CELEBI",
       level = 40, x = 14, y = 17, range = "DOWN", sprite = "SPRITE_MONSTER" },
   }
@@ -1625,13 +1625,24 @@ return function(mod)
     CELEBI = "CELEBI blinks\nin from nowhere,\ncurious about you!",
   }
 
+  -- Stable, unique NUMBER per legendary. NPC.new formats objDef.index with
+  -- %d (engine 0.1.75+), so a STRING index crashes the game on map load
+  -- ("bad argument #3 to 'format'"). Fixed numeric values keep the vanilla
+  -- "defeated once" gate (save.defeatedTrainers[mapId.."_obj_"..index]) stable
+  -- across saves. Each legendary sits on its own map, so any value clear of
+  -- that map's real objects works; these are kept unique for safety.
+  local LEGENDARY_OBJ_INDEX = {
+    RAIKOU = 901, ENTEI = 902, SUICUNE = 903,
+    LUGIA = 904, HO_OH = 905, CELEBI = 906,
+  }
+
   for _, spot in ipairs(LEGENDARY_SPOTS) do
     local textId = "_GEN2_" .. spot.species .. "_ENCOUNTER"
     mod.content.text:register(textId, LEGENDARY_FLAVOR[spot.species])
     mod.content.text_pointers:patch(spot.label, { [textId] = { text = textId } })
     mod.content.maps:patch(spot.map, {
       objects = { __append = { {
-        index = "gen2dex_" .. spot.species:lower(),
+        index = LEGENDARY_OBJ_INDEX[spot.species] or 900,
         name = spot.map .. "_" .. spot.species,
         pokemon = spot.species,
         level = spot.level,

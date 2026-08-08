@@ -3,7 +3,7 @@
   "name": "Gen 2 Dex",
   "author": "eduardocalafell",
   "github": "eduardocalafell/gen1recomp-gen2-dex",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "api": 2,
   "entry": "main.lua",
   "profile": "content",
