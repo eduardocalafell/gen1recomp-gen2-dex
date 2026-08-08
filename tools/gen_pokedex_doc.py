@@ -98,9 +98,20 @@ for from_id, body in patch_calls:
     for method, level, item, target in EVO_ROW_RE.findall(body):
         evolves_from[target] = source_desc(from_id, method, level, item)
 
-# ---- parse starters + legendaries lists directly from source (small, stable)
+# ---- parse starters directly from source (small, stable)
 starter_ids = set(re.findall(r'"([A-Z_0-9]+)"', re.search(r'WILD_BASES\s*=\s*\{([^}]*)\}', src).group(1)))
-legendary_ids = {"RAIKOU", "ENTEI", "SUICUNE", "LUGIA", "HO_OH", "CELEBI"}
+
+# ---- parse LEGENDARY_SPOTS: species -> "static encounter" description
+legendary_static = {}
+ls_marker = src.index('local LEGENDARY_SPOTS = {')
+ls_start = src.index('{', ls_marker)
+ls_body, _ = balanced_braces(src, ls_start)
+for m in re.finditer(
+        r'map = "(\w+)".*?species = "(\w+)",\s*\n\s*level = (\d+), x = (\d+), y = (\d+)',
+        ls_body, re.S):
+    map_id, species, level, x, y = m.groups()
+    legendary_static[species] = f"Static encounter: {map_id} (Lv{level}, one-time)"
+legendary_ids = set(legendary_static.keys())
 
 # ---- pass 1: parse every species block, collect raw fields + evo rows
 blocks = re.split(r'\n    \{\n      id = "', src)[1:]
@@ -137,7 +148,7 @@ rows = []
 for r in parsed:
     sp_id = r['id']
     if sp_id in legendary_ids:
-        where = "*Not wild — DEBUG option only*"
+        where = f"*{legendary_static[sp_id]}*"
     elif sp_id in starter_ids:
         where = "*Any route, low chance — STARTER SPAWN option*"
     elif sp_id in spawn_index:
@@ -161,9 +172,9 @@ out.append(
     "(HP/Atk/Def/Spe/Spc), catch rate, growth rate, evolution, and where it "
     "spawns in the wild (route/area, the effective chance per encounter "
     "step on that route, and the level range) — generated straight from "
-    "`main.lua`'s `SPECIES`, `ROUTE_ADDITIONS`, and `:patch(...)` calls, so "
-    "it can't drift out of sync with the code. Regenerate with "
-    "`python tools/gen_pokedex_doc.py`.\n")
+    "`main.lua`'s `SPECIES`, `ROUTE_ADDITIONS`, `LEGENDARY_SPOTS`, and "
+    "`:patch(...)` calls, so it can't drift out of sync with the code. "
+    "Regenerate with `python tools/gen_pokedex_doc.py`.\n")
 out.append(
     "Wild chance = the route's own trigger chance (checked once per "
     "already-resolved vanilla encounter) split evenly across everything "

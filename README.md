@@ -27,10 +27,25 @@ with its sprite, type, base stats, catch rate, evolution, and exactly where
 - The three Johto starters (Chikorita/Cyndaquil/Totodile) have their own
   small wild-spawn chance instead, since they have no canon wild habitat.
 - The 6 legendaries/mythical (Raikou, Entei, Suicune, Lugia, Ho-Oh, Celebi)
-  are fully registered (Pokedex, battles, everything) but are **not** in the
-  normal wild tables — Gen 2 doesn't hand those out on a random grass step,
-  and this mod doesn't invent a substitute for the real static-encounter/
-  roaming mechanic. They're reachable through the DEBUG option below.
+  are **one-time static encounters** — the same mechanism the vanilla game
+  already uses for Zapdos/Articuno/Moltres/Mewtwo (a scripted map object,
+  walk up and interact, gone for good once you win or catch it). Real Gen 2
+  splits these into two different mechanics (Lugia/Ho-Oh/Celebi are fixed
+  one-time spots; Raikou/Entei/Suicune roam the whole region after a story
+  trigger) — this mod gives all 6 a fixed spot instead of building a full
+  roaming system:
+  - Raikou — Power Plant
+  - Entei — Pokemon Mansion 1F
+  - Suicune — Seafoam Islands B1F
+  - Lugia — Seafoam Islands B4F
+  - Ho-Oh — Pokemon Tower 7F
+  - Celebi — Viridian Forest
+
+  Coordinates are placed near a confirmed-walkable vanilla object on each
+  map rather than guessed blind, but aren't in-game verified yet — if one
+  doesn't appear or can't be reached, that's a coordinate/range tweak to
+  report, not a redesign. They're also still reachable through the DEBUG
+  option below, for quick testing.
 
 ## Options (in the mod's option menu)
 

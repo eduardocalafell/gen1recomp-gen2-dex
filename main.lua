@@ -1575,7 +1575,77 @@ return function(mod)
     return enc
   end)
 
+  ----------------------------------------------------------------------------
+  -- 6) Legendary static encounters — one-time walk-up-and-battle objects,
+  --    the SAME mechanism the vanilla game already uses for Zapdos/Articuno/
+  --    Moltres/Mewtwo (confirmed from the live map data + OverworldController
+  --    source, not guessed): a legendary is just an entry in a map's
+  --    `objects` list carrying a `pokemon` field. OverworldState:talkTo
+  --    starts the wild battle; objectVisible() hides the object forever once
+  --    `save.defeatedTrainers[mapId.."_obj_"..index]` is set, which the
+  --    engine's OWN talkTo:onFinish already does on any non-lose/non-run
+  --    result (win OR catch) — no mod.save flag needed, the vanilla
+  --    "beat a legendary once" gate just works on a mod-added one too.
+  --    `range` is the direction the PLAYER must approach from; picked to
+  --    match a real vanilla legendary's convention (mostly DOWN, like
+  --    Articuno/Mewtwo) since none of these rooms' exact walkable tiles are
+  --    known ahead of time. `sprite` is only the overworld standing pose
+  --    before battle starts (battle art comes from THIS mod's own sprites
+  --    via the pokemon.sprite hook, same as every other species above) —
+  --    SPRITE_BIRD for the two avian ones, SPRITE_MONSTER otherwise, both
+  --    confirmed-valid from the vanilla legendary objects themselves.
+  --
+  --    Coordinates are a best-effort placement near an existing, confirmed-
+  --    walkable object on each target map (not guessed blind), but NOT
+  --    verified in-game yet — if one doesn't appear or can't be reached,
+  --    that's the thing to report back; it's a coordinate/range tweak, not
+  --    a redesign.
+  ----------------------------------------------------------------------------
+  local LEGENDARY_SPOTS = {
+    { map = "POWER_PLANT", label = "PowerPlant", species = "RAIKOU",
+      level = 45, x = 6, y = 9, range = "DOWN", sprite = "SPRITE_MONSTER" },
+    { map = "POKEMON_MANSION_1F", label = "PokemonMansion1F", species = "ENTEI",
+      level = 45, x = 18, y = 18, range = "DOWN", sprite = "SPRITE_MONSTER" },
+    { map = "SEAFOAM_ISLANDS_B1F", label = "SeafoamIslandsB1F", species = "SUICUNE",
+      level = 45, x = 19, y = 6, range = "DOWN", sprite = "SPRITE_MONSTER" },
+    { map = "SEAFOAM_ISLANDS_B4F", label = "SeafoamIslandsB4F", species = "LUGIA",
+      level = 55, x = 7, y = 15, range = "DOWN", sprite = "SPRITE_BIRD" },
+    { map = "POKEMON_TOWER_7F", label = "PokemonTower7F", species = "HO_OH",
+      level = 55, x = 10, y = 5, range = "DOWN", sprite = "SPRITE_BIRD" },
+    { map = "VIRIDIAN_FOREST", label = "ViridianForest", species = "CELEBI",
+      level = 40, x = 14, y = 17, range = "DOWN", sprite = "SPRITE_MONSTER" },
+  }
+
+  local LEGENDARY_FLAVOR = {
+    RAIKOU = "RAIKOU crackles\nwith static, daring\nyou closer!",
+    ENTEI = "ENTEI's mane\nburns like a\nlit fuse!",
+    SUICUNE = "SUICUNE's eyes\nask if you are\nworthy!",
+    LUGIA = "The deep goes\nquiet as LUGIA\nrises to meet you!",
+    HO_OH = "HO-OH's wings\nscatter light like\na shattered rainbow!",
+    CELEBI = "CELEBI blinks\nin from nowhere,\ncurious about you!",
+  }
+
+  for _, spot in ipairs(LEGENDARY_SPOTS) do
+    local textId = "_GEN2_" .. spot.species .. "_ENCOUNTER"
+    mod.content.text:register(textId, LEGENDARY_FLAVOR[spot.species])
+    mod.content.text_pointers:patch(spot.label, { [textId] = { text = textId } })
+    mod.content.maps:patch(spot.map, {
+      objects = { __append = { {
+        index = "gen2dex_" .. spot.species:lower(),
+        name = spot.map .. "_" .. spot.species,
+        pokemon = spot.species,
+        level = spot.level,
+        movement = "STAY",
+        range = spot.range,
+        sprite = spot.sprite,
+        text = textId,
+        x = spot.x,
+        y = spot.y,
+      } } },
+    })
+  end
+
   if mod.log and mod.log.info then
-    mod.log:info("Gen 2 Dex loaded: #152-251 (100 species), route-placed wild spawns")
+    mod.log:info("Gen 2 Dex loaded: #152-251 (100 species), route-placed wild spawns, 6 legendary static encounters")
   end
 end

@@ -1,6 +1,6 @@
 # Gen 2 Dex — species reference
 
-Every species this mod adds: sprite, type(s), base stats (HP/Atk/Def/Spe/Spc), catch rate, growth rate, evolution, and where it spawns in the wild (route/area, the effective chance per encounter step on that route, and the level range) — generated straight from `main.lua`'s `SPECIES`, `ROUTE_ADDITIONS`, and `:patch(...)` calls, so it can't drift out of sync with the code. Regenerate with `python tools/gen_pokedex_doc.py`.
+Every species this mod adds: sprite, type(s), base stats (HP/Atk/Def/Spe/Spc), catch rate, growth rate, evolution, and where it spawns in the wild (route/area, the effective chance per encounter step on that route, and the level range) — generated straight from `main.lua`'s `SPECIES`, `ROUTE_ADDITIONS`, `LEGENDARY_SPOTS`, and `:patch(...)` calls, so it can't drift out of sync with the code. Regenerate with `python tools/gen_pokedex_doc.py`.
 
 Wild chance = the route's own trigger chance (checked once per already-resolved vanilla encounter) split evenly across everything listed for that route — see the main README for how the placement hook works.
 
@@ -97,12 +97,12 @@ Wild chance = the route's own trigger chance (checked once per already-resolved 
 | 240 | ![Magby](assets/magby_front.png) | Magby | Fire | 45/75/37/83/63 | 45 | MEDIUM_FAST | Lv30 -> MAGMAR | POKEMON_MANSION_1F (6.0%, Lv24-28) |
 | 241 | ![Miltank](assets/miltank_front.png) | Miltank | Normal | 95/80/105/100/55 | 45 | SLOW | - | ROUTE_1 (5.3%, Lv8-12) |
 | 242 | ![Blissey](assets/blissey_front.png) | Blissey | Normal | 255/10/10/55/105 | 30 | FAST | - | *Evolution only — from CHANSEY at Lv45* |
-| 243 | ![Raikou](assets/raikou_front.png) | Raikou | Electric | 90/85/75/115/108 | 3 | SLOW | - | *Not wild — DEBUG option only* |
-| 244 | ![Entei](assets/entei_front.png) | Entei | Fire | 115/115/85/100/83 | 3 | SLOW | - | *Not wild — DEBUG option only* |
-| 245 | ![Suicune](assets/suicune_front.png) | Suicune | Water | 100/75/115/85/103 | 3 | SLOW | - | *Not wild — DEBUG option only* |
+| 243 | ![Raikou](assets/raikou_front.png) | Raikou | Electric | 90/85/75/115/108 | 3 | SLOW | - | *Static encounter: POWER_PLANT (Lv45, one-time)* |
+| 244 | ![Entei](assets/entei_front.png) | Entei | Fire | 115/115/85/100/83 | 3 | SLOW | - | *Static encounter: POKEMON_MANSION_1F (Lv45, one-time)* |
+| 245 | ![Suicune](assets/suicune_front.png) | Suicune | Water | 100/75/115/85/103 | 3 | SLOW | - | *Static encounter: SEAFOAM_ISLANDS_B1F (Lv45, one-time)* |
 | 246 | ![Larvitar](assets/larvitar_front.png) | Larvitar | Rock/Ground | 50/64/50/41/48 | 45 | SLOW | Lv30 -> PUPITAR | VICTORY_ROAD_3F (8.0%, Lv40-45) |
 | 247 | ![Pupitar](assets/pupitar_front.png) | Pupitar | Rock/Ground | 70/84/70/51/68 | 45 | SLOW | Lv55 -> TYRANITAR | *Evolution only — from LARVITAR at Lv30* |
 | 248 | ![Tyranitar](assets/tyranitar_front.png) | Tyranitar | Rock/Dark | 100/134/110/61/98 | 45 | SLOW | - | *Evolution only — from PUPITAR at Lv55* |
-| 249 | ![Lugia](assets/lugia_front.png) | Lugia | PSYCHIC/Flying | 106/90/130/110/122 | 3 | SLOW | - | *Not wild — DEBUG option only* |
-| 250 | ![Ho-Oh](assets/hooh_front.png) | Ho-Oh | Fire/Flying | 106/130/90/90/132 | 3 | SLOW | - | *Not wild — DEBUG option only* |
-| 251 | ![Celebi](assets/celebi_front.png) | Celebi | PSYCHIC/Grass | 100/100/100/100/100 | 45 | MEDIUM_SLOW | - | *Not wild — DEBUG option only* |
+| 249 | ![Lugia](assets/lugia_front.png) | Lugia | PSYCHIC/Flying | 106/90/130/110/122 | 3 | SLOW | - | *Static encounter: SEAFOAM_ISLANDS_B4F (Lv55, one-time)* |
+| 250 | ![Ho-Oh](assets/hooh_front.png) | Ho-Oh | Fire/Flying | 106/130/90/90/132 | 3 | SLOW | - | *Static encounter: POKEMON_TOWER_7F (Lv55, one-time)* |
+| 251 | ![Celebi](assets/celebi_front.png) | Celebi | PSYCHIC/Grass | 100/100/100/100/100 | 45 | MEDIUM_SLOW | - | *Static encounter: VIRIDIAN_FOREST (Lv40, one-time)* |
