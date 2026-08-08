@@ -1264,7 +1264,7 @@ return function(mod)
     {
       id = "RAIKOU", sprite = "raikou", dex = 243, types = { "ELECTRIC" },
       baseStats = { hp = 90, attack = 85, defense = 75, speed = 115, special = 108 },
-      catchRate = 3, baseExp = 261, growthRate = "SLOW",
+      catchRate = 3, baseExp = 255, growthRate = "SLOW",
       level1Moves = { "TACKLE", "LEER", "THUNDERSHOCK", "QUICK_ATTACK" },
       learnset = { { level = 50, move = "THUNDERBOLT" }, { level = 65, move = "THUNDER" } },
       evolutions = {},
@@ -1275,7 +1275,7 @@ return function(mod)
     {
       id = "ENTEI", sprite = "entei", dex = 244, types = { "FIRE" },
       baseStats = { hp = 115, attack = 115, defense = 85, speed = 100, special = 83 },
-      catchRate = 3, baseExp = 261, growthRate = "SLOW",
+      catchRate = 3, baseExp = 255, growthRate = "SLOW",
       level1Moves = { "TACKLE", "LEER", "EMBER", "ROAR" },
       learnset = { { level = 50, move = "FLAMETHROWER" }, { level = 65, move = "FIRE_BLAST" } },
       evolutions = {},
@@ -1286,7 +1286,7 @@ return function(mod)
     {
       id = "SUICUNE", sprite = "suicune", dex = 245, types = { "WATER" },
       baseStats = { hp = 100, attack = 75, defense = 115, speed = 85, special = 103 },
-      catchRate = 3, baseExp = 261, growthRate = "SLOW",
+      catchRate = 3, baseExp = 255, growthRate = "SLOW",
       level1Moves = { "TACKLE", "LEER", "WATER_GUN", "MIST" },
       learnset = { { level = 50, move = "ICE_BEAM" }, { level = 65, move = "HYDRO_PUMP" } },
       evolutions = {},
@@ -1330,7 +1330,7 @@ return function(mod)
     {
       id = "LUGIA", sprite = "lugia", dex = 249, types = { "PSYCHIC_TYPE", "FLYING" },
       baseStats = { hp = 106, attack = 90, defense = 130, speed = 110, special = 122 },
-      catchRate = 3, baseExp = 306, growthRate = "SLOW",
+      catchRate = 3, baseExp = 255, growthRate = "SLOW",
       level1Moves = { "TACKLE", "CONFUSION", "WHIRLWIND", "RECOVER" },
       learnset = { { level = 60, move = "PSYCHIC_M" }, { level = 70, move = "HYDRO_PUMP" } },
       evolutions = {},
@@ -1341,7 +1341,7 @@ return function(mod)
     {
       id = "HO_OH", sprite = "hooh", dex = 250, types = { "FIRE", "FLYING" },
       baseStats = { hp = 106, attack = 130, defense = 90, speed = 90, special = 132 },
-      catchRate = 3, baseExp = 306, growthRate = "SLOW",
+      catchRate = 3, baseExp = 255, growthRate = "SLOW",
       level1Moves = { "TACKLE", "LEER", "EMBER", "SKY_ATTACK" },
       learnset = { { level = 60, move = "FIRE_BLAST" }, { level = 70, move = "RECOVER" } },
       evolutions = {},
