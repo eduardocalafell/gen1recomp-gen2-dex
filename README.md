@@ -1,0 +1,83 @@
+# Gen 2 Dex
+
+Adds the complete Johto Pokedex (#152-251) to Gen1Recomp as real, catchable
+species — not just a sprite reskin. Real Gen 2 base stats, types (including
+Dark and Steel, which don't exist in vanilla Gen 1), catch rates, growth
+rates, evolutions, and Crystal-style battle sprites, placed into real Kanto
+routes by theme.
+
+## What's in it
+
+- **100 species**, #152 (Chikorita) through #251 (Celebi).
+- **Dark and Steel types**, registered with their real Gen 2/3-era matchups
+  (this engine has no Fairy type, so that's the accurate chart for the era
+  this mod targets).
+- **Evolutions**, adapted to this engine's real mechanics (see "Engine
+  limits" below for exactly what changed and why).
+- **Thematic wild placement**: new species are woven into existing Kanto
+  routes based on the vanilla encounter table's own theme (Power Plant gets
+  Mareep/Elekid, Viridian Forest gets Hoothoot/Ledyba/Spinarak/Pineco,
+  Pokemon Tower gets Murkrow/Misdreavus, and so on) — not a flat random
+  chance on every route.
+- The three Johto starters (Chikorita/Cyndaquil/Totodile) have their own
+  small wild-spawn chance instead, since they have no canon wild habitat.
+- The 6 legendaries/mythical (Raikou, Entei, Suicune, Lugia, Ho-Oh, Celebi)
+  are fully registered (Pokedex, battles, everything) but are **not** in the
+  normal wild tables — Gen 2 doesn't hand those out on a random grass step,
+  and this mod doesn't invent a substitute for the real static-encounter/
+  roaming mechanic. They're reachable through the DEBUG option below.
+
+## Options (in the mod's option menu)
+
+- **STARTER SPAWN** — OFF/RARE/COMMON/ALWAYS chance to find a wild starter.
+- **ROUTE GEN2 SPAWNS** — ON/OFF for all the thematic route placements.
+- **DEBUG: ANY PORTED** — forces every wild encounter to a random pick from
+  all 100 species in this mod, ignoring route theme and the other two
+  options. Meant for testing/checking things out, not normal play.
+
+## Engine limits (and how this mod works around them)
+
+Gen1Recomp's evolution system only supports `LEVEL`, `ITEM`, and `TRADE` —
+there's no generic friendship/happiness stat and no "trade while holding an
+item" mechanic. Real Gen 2 uses both for several evolutions. This mod
+substitutes:
+
+- **Friendship evolutions** (Golbat->Crobat, Chansey->Blissey, Pichu/Cleffa/
+  Igglybuff-> their Gen 1 forms) become flat `LEVEL` evolutions.
+- **"Trade while holding X" evolutions** (Onix->Steelix, Scyther->Scizor,
+  Seadra->Kingdra, Poliwhirl->Politoed, Slowpoke->Slowking, Porygon->
+  Porygon2) become plain `TRADE` — no item requirement.
+- **"Sun Stone" evolutions** (Gloom->Bellossom, Sunkern->Sunflora): the
+  engine's stone recognition is a hardcoded list of the 5 real Gen 1 stones,
+  not a registry a mod can extend, so a new "Sun Stone" item would silently
+  never trigger. Both use `WATER_STONE` instead.
+- **Eevee** already used 3 of the 5 real stones (Fire/Water/Thunder). Its
+  two new evolutions take the two it didn't: `LEAF_STONE` -> Espeon,
+  `MOON_STONE` -> Umbreon.
+- **Tyrogue** is the one real mechanic that ported cleanly: it evolves at
+  level 20 into whichever of Hitmonlee/Hitmonchan/Hitmontop its actual
+  Attack/Defense stats favor, via three custom `evolution_methods` (no
+  simplification needed there).
+- **Unown** ships as a single form (the letter A) rather than all 26 —
+  implementing the real letter-forme system wasn't worth the scope here.
+
+## Sprites
+
+Battle sprites are Pokemon Crystal rips (front animated-game-style,
+statically used here) via [PokeAPI/sprites](https://github.com/PokeAPI/sprites)
+(CC0-licensed compilation; the artwork itself is © The Pokémon Company /
+Nintendo / Game Freak / Creatures, same as any Pokemon fan content). Front
+sprites use the repo's pre-made transparent variant; back sprites had no
+transparent source anywhere in the repo for Gen 2, so they're flood-filled
+from the original opaque rips in this mod's own build step.
+
+## Install
+
+Import the release zip through the launcher (FIND MODS / Import), or drop
+the folder into `mods/gen2_dex`. If you have the old `gen2_starters` mod,
+remove it first — this mod replaces it and both claim overlapping content.
+
+## License
+
+MIT (this repo's code). Sprite artwork is Nintendo/Game Freak/Creatures IP,
+used the same way every sprite-based fan mod for this game already does.
