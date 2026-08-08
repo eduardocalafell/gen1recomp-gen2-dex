@@ -6,6 +6,11 @@ Dark and Steel, which don't exist in vanilla Gen 1), catch rates, growth
 rates, evolutions, and Crystal-style battle sprites, placed into real Kanto
 routes by theme.
 
+**[Full species reference (POKEDEX.md)](POKEDEX.md)** — every Pokemon added,
+with its sprite, type, base stats, catch rate, evolution, and exactly where
+(and how likely) it is to spawn in the wild. Generated straight from
+`main.lua`, so it never drifts out of sync with the actual code.
+
 ## What's in it
 
 - **100 species**, #152 (Chikorita) through #251 (Celebi).
