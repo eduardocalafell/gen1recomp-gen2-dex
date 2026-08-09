@@ -1460,22 +1460,12 @@ return function(mod)
     { key = "trainermons", label = "NPC GEN2 TEAMS", type = "choice", default = "off",
       choices = { { "OFF", "off" }, { "RARE", "rare" },
                   { "HALF", "half" }, { "ALWAYS", "always" } } },
-    -- TEMP test aid, not meant to ship: forces every wild encounter to one
-    -- of the species this mod has registered so far, ignoring route theming
-    -- entirely — lets you check sprites/stats/evolutions without walking to
-    -- each specific route. Remove this option once batch 2 is stable.
-    { key = "debugall", label = "DEBUG: ANY PORTED", type = "choice", default = "off",
-      choices = { { "OFF", "off" }, { "ON", "on" } } },
   })
   local RATE = { off = 0, rare = 0.15, common = 0.5, always = 1.0 }
   local TRAINER_RATE = { off = 0, rare = 0.25, half = 0.5, always = 1.0 }
   local starterRate = RATE.common
   local routeMonsOn = true
-  local debugAllOn = false
   local trainerRate = 0
-
-  local ALL_IDS = {}
-  for _, def in ipairs(SPECIES) do ALL_IDS[#ALL_IDS + 1] = def.id end
 
   local function optionValue(game, key)
     local opts = game and game.save and game.save.options
@@ -1488,7 +1478,6 @@ return function(mod)
   mod.hooks:wrap("input.step", function(next, game)
     starterRate = RATE[optionValue(game, "spawn")] or RATE.common
     routeMonsOn = optionValue(game, "routemons") ~= "off"
-    debugAllOn = optionValue(game, "debugall") == "on"
     trainerRate = TRAINER_RATE[optionValue(game, "trainermons")] or 0
     return next()
   end)
@@ -1559,10 +1548,6 @@ return function(mod)
 
   mod.hooks:wrap("encounter.species", function(next, enc, ctx)
     enc = next(enc, ctx)
-    if type(enc) == "table" and debugAllOn and ctx and ctx.rng then
-      enc.species = ALL_IDS[math.floor(ctx.rng() * #ALL_IDS) + 1]
-      return enc
-    end
     if type(enc) == "table" and starterRate > 0
        and ctx and ctx.rng and ctx.rng() < starterRate then
       enc.species = WILD_BASES[math.floor(ctx.rng() * #WILD_BASES) + 1]
