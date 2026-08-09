@@ -3,7 +3,7 @@
   "name": "Gen 2 Dex",
   "author": "eduardocalafell",
   "github": "eduardocalafell/gen1recomp-gen2-dex",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "api": 2,
   "entry": "main.lua",
   "profile": "content",
@@ -13,6 +13,6 @@
   "dependencies": [],
   "optional_dependencies": [],
   "conflicts": ["gen2_starters"],
-  "permissions": [],
-  "description": "Adds the complete Johto Pokedex (#152-251) as real, catchable species with real Gen 2 stats and Crystal-style sprites, placed into real Kanto routes by theme. Includes Dark/Steel typing, trade and stone evolutions adapted to this engine's mechanics, and the 6 Gen 2 legendaries/mythical as one-time static encounters (same mechanism as vanilla Zapdos/Mewtwo) at distinct Kanto locations. Successor to gen2_starters -- remove that mod before importing this one."
+  "permissions": ["engine_internals"],
+  "description": "Adds the complete Johto Pokedex (#152-251) as real, catchable species with real Gen 2 stats and Crystal-style sprites, placed into real Kanto routes by theme. Includes Dark/Steel typing, trade and stone evolutions adapted to this engine's mechanics, and the 6 Gen 2 legendaries/mythical as one-time static encounters (same mechanism as vanilla Zapdos/Mewtwo) at distinct Kanto locations. Optionally rebuilds trainer teams so NPCs field Gen 2 counterparts of their Gen 1 mons (Golbat->Crobat, Onix->Steelix, plus themed swaps), tunable per-battle via the NPC GEN2 TEAMS option (default off). Successor to gen2_starters -- remove that mod before importing this one."
 }

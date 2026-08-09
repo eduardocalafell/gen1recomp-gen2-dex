@@ -1457,6 +1457,9 @@ return function(mod)
                   { "COMMON", "common" }, { "ALWAYS", "always" } } },
     { key = "routemons", label = "ROUTE GEN2 SPAWNS", type = "choice", default = "on",
       choices = { { "ON", "on" }, { "OFF", "off" } } },
+    { key = "trainermons", label = "NPC GEN2 TEAMS", type = "choice", default = "off",
+      choices = { { "OFF", "off" }, { "RARE", "rare" },
+                  { "HALF", "half" }, { "ALWAYS", "always" } } },
     -- TEMP test aid, not meant to ship: forces every wild encounter to one
     -- of the species this mod has registered so far, ignoring route theming
     -- entirely — lets you check sprites/stats/evolutions without walking to
@@ -1465,9 +1468,11 @@ return function(mod)
       choices = { { "OFF", "off" }, { "ON", "on" } } },
   })
   local RATE = { off = 0, rare = 0.15, common = 0.5, always = 1.0 }
+  local TRAINER_RATE = { off = 0, rare = 0.25, half = 0.5, always = 1.0 }
   local starterRate = RATE.common
   local routeMonsOn = true
   local debugAllOn = false
+  local trainerRate = 0
 
   local ALL_IDS = {}
   for _, def in ipairs(SPECIES) do ALL_IDS[#ALL_IDS + 1] = def.id end
@@ -1484,6 +1489,7 @@ return function(mod)
     starterRate = RATE[optionValue(game, "spawn")] or RATE.common
     routeMonsOn = optionValue(game, "routemons") ~= "off"
     debugAllOn = optionValue(game, "debugall") == "on"
+    trainerRate = TRAINER_RATE[optionValue(game, "trainermons")] or 0
     return next()
   end)
 
@@ -1573,6 +1579,255 @@ return function(mod)
       end
     end
     return enc
+  end)
+
+  ----------------------------------------------------------------------------
+  -- 5b) Swap some of a trainer's Gen1 team for their Gen2 counterparts.
+  --   BattleState.newTrainer fires the `trainer.party` hook with
+  --   (oppClass, partyIndex, partyDef) BEFORE instantiating the mons, and uses
+  --   whatever party list we return. Every vanilla trainer slot is exactly
+  --   {species, level} (checked the ROM cache: 995 slots, zero custom movesets),
+  --   and the engine rebuilds stats + the natural level-up moveset from the
+  --   species — so a swapped slot just needs the new id. The boss special-move
+  --   tables (Brock's BIDE, the E4's 5th-mon move, the Champion's starter) are
+  --   applied LATER by slot index, so they still land on a swapped species.
+  --
+  --   SWAP_EVO = the Gen2 evolutions THIS mod already teaches each Gen1 line
+  --   (a trainer's mon "becomes" what it'd evolve into in Gen2). SWAP_THEME =
+  --   curated same-niche Gen2 analogues for the rest. EVO wins when a species
+  --   is in both. Every target id is one this mod registers (validated).
+  --
+  --   The flip is DETERMINISTIC per (class, party, slot) via a stable string
+  --   hash — a given trainer always fields the same team across rematches
+  --   instead of re-rolling every battle. `trainerRate` (the NPC GEN2 TEAMS
+  --   option) is the fraction of eligible slots that flip. Shared trainer data
+  --   is never mutated: swapped slots are NEW tables, others pass by reference.
+  ----------------------------------------------------------------------------
+  local SWAP_EVO = {
+    GOLBAT = "CROBAT", ONIX = "STEELIX", SCYTHER = "SCIZOR",
+    SEADRA = "KINGDRA", PORYGON = "PORYGON2", POLIWHIRL = "POLITOED",
+    SLOWPOKE = "SLOWKING", CHANSEY = "BLISSEY", GLOOM = "BELLOSSOM",
+    EEVEE = "ESPEON",
+  }
+  local SWAP_THEME = {
+    RATTATA = "SENTRET", RATICATE = "FURRET",
+    PIDGEY = "HOOTHOOT", PIDGEOTTO = "NOCTOWL", PIDGEOT = "NOCTOWL",
+    SPEAROW = "MURKROW", FEAROW = "SKARMORY",
+    MEOWTH = "AIPOM", PERSIAN = "GRANBULL",
+    MANKEY = "TYROGUE", PRIMEAPE = "HITMONTOP",
+    MACHOP = "TYROGUE", MACHOKE = "HITMONTOP", MACHAMP = "URSARING",
+    GROWLITHE = "HOUNDOUR", ARCANINE = "HOUNDOOM",
+    VULPIX = "HOUNDOUR", NINETALES = "HOUNDOOM",
+    PONYTA = "MAGBY", RAPIDASH = "MAGCARGO",
+    ODDISH = "HOPPIP", VILEPLUME = "JUMPLUFF",
+    BELLSPROUT = "SUNKERN", WEEPINBELL = "SKIPLOOM", VICTREEBEL = "SUNFLORA",
+    EXEGGCUTE = "SUNKERN", EXEGGUTOR = "SUNFLORA",
+    POLIWAG = "WOOPER", POLIWRATH = "QUAGSIRE",
+    TENTACOOL = "CHINCHOU", TENTACRUEL = "LANTURN",
+    GOLDEEN = "REMORAID", SEAKING = "OCTILLERY",
+    HORSEA = "REMORAID", KRABBY = "CORSOLA",
+    STARYU = "CORSOLA", STARMIE = "CORSOLA",
+    SHELLDER = "QWILFISH", LAPRAS = "MANTINE",
+    GEODUDE = "PHANPY", GRAVELER = "PHANPY", GOLEM = "DONPHAN",
+    SANDSHREW = "PHANPY", SANDSLASH = "DONPHAN",
+    RHYHORN = "PHANPY", RHYDON = "DONPHAN",
+    ABRA = "NATU", KADABRA = "XATU", ALAKAZAM = "XATU",
+    DROWZEE = "NATU", HYPNO = "XATU",
+    GASTLY = "MISDREAVUS", HAUNTER = "MISDREAVUS", GENGAR = "MISDREAVUS",
+    VOLTORB = "MAREEP", ELECTRODE = "FLAAFFY",
+    MAGNEMITE = "MAREEP", MAGNETON = "AMPHAROS",
+    CATERPIE = "LEDYBA", METAPOD = "PINECO", BUTTERFREE = "LEDIAN",
+    WEEDLE = "SPINARAK", KAKUNA = "PINECO", BEEDRILL = "ARIADOS",
+    VENONAT = "SPINARAK", VENOMOTH = "YANMA",
+    PARAS = "PINECO", PARASECT = "FORRETRESS",
+    TAUROS = "STANTLER", DODUO = "NATU", DODRIO = "XATU",
+    AERODACTYL = "GLIGAR",
+  }
+
+  local function swapTarget(species)
+    return SWAP_EVO[species] or SWAP_THEME[species]
+  end
+
+  -- stable [0,1) hash (djb2-style, kept exact within double precision; no bit
+  -- lib and no love.math.random, so the roll is identical every battle & save).
+  local function hash01(s)
+    local h = 5381
+    for i = 1, #s do
+      h = (h * 33 + s:byte(i)) % 2147483647
+    end
+    return h / 2147483647
+  end
+
+  mod.hooks:wrap("trainer.party", function(next, oppClass, partyIndex, party)
+    party = next(oppClass, partyIndex, party) or party
+    if trainerRate <= 0 or type(party) ~= "table" then return party end
+    local out = {}
+    for i, slot in ipairs(party) do
+      local target = slot and slot.species and swapTarget(slot.species)
+      local key = tostring(oppClass) .. ":" .. tostring(partyIndex)
+                  .. ":" .. i .. ":" .. tostring(slot and slot.species)
+      if target and hash01(key) < trainerRate then
+        out[i] = { species = target, level = slot.level }
+      else
+        out[i] = slot
+      end
+    end
+    return out
+  end)
+
+  ----------------------------------------------------------------------------
+  -- 5c) "EVO INFO" — a new entry in the party menu's per-Pokemon action
+  --   submenu (STATS / SWITCH / ...) that opens a page listing that species'
+  --   evolutions and their conditions, Gen 1 AND Gen 2 together. Because this
+  --   mod PATCHES the Gen 2 lines onto the vanilla species (Eevee gains
+  --   Espeon/Umbreon, Golbat gains Crobat, ...), `data.pokemon[sp].evolutions`
+  --   already holds the merged list — reading it is all that's needed; each
+  --   entry is tagged [GEN1]/[GEN2] by the target's dex number (>=152 = Gen2).
+  --
+  --   Seams used (both zero-guesswork, read from the engine source):
+  --     * ui.party.submenu hook (PartyMenu.lua:648) hands us the action list +
+  --       the chosen mon; we append an entry via mod.ui.insertAfter("STATS").
+  --     * a hook-injected entry carries `onSelect(mon, game)` instead of an
+  --       action id (PartyMenu.lua:347) — we push our own screen state there.
+  --   Font/Theme/stack are engine internals (hence the manifest permission),
+  --   reached through the stable `mod.ui` facade.
+  ----------------------------------------------------------------------------
+  local UI = mod.ui
+
+  local function prettyId(id)
+    return (tostring(id):gsub("_", " "))
+  end
+
+  -- Gen tag by the RESULT species' dex: this mod's own species are #152-251.
+  local function genTag(data, species)
+    local d = data.pokemon[species]
+    return (d and d.dex and d.dex >= 152) and "GEN2" or "GEN1"
+  end
+
+  -- Human-readable trigger for one evolution row ({method, level?, item?}).
+  local function condText(evo)
+    local m = evo.method
+    if m == "LEVEL" then
+      return (evo.level and evo.level > 1) and ("Lv. " .. evo.level) or "Level up"
+    elseif m == "ITEM" then
+      return "Use " .. prettyId(evo.item or "?")
+    elseif m == "TRADE" then
+      return evo.item and ("Trade w/ " .. prettyId(evo.item)) or "Trade"
+    elseif m == "TYROGUE_ATK_GT_DEF" then
+      return "Lv." .. (evo.level or 20) .. " ATK>DEF"
+    elseif m == "TYROGUE_DEF_GT_ATK" then
+      return "Lv." .. (evo.level or 20) .. " DEF>ATK"
+    elseif m == "TYROGUE_ATK_EQ_DEF" then
+      return "Lv." .. (evo.level or 20) .. " ATK=DEF"
+    elseif m == "FRIENDSHIP" then
+      return "Friendship"
+    else
+      local s = prettyId(m or "?")
+      if evo.level and evo.level > 1 then s = s .. " Lv." .. evo.level end
+      return s
+    end
+  end
+
+  local function speciesName(data, sp)
+    local d = data.pokemon[sp]
+    return (d and d.name) or sp
+  end
+
+  -- Build the flat list of display rows once, at open time.
+  local function buildRows(data, species)
+    local rows = {}
+    local def = data.pokemon[species]
+    local evos = (def and def.evolutions) or {}
+    if #evos == 0 then
+      rows[#rows + 1] = "This POKeMON does"
+      rows[#rows + 1] = "not evolve."
+    else
+      rows[#rows + 1] = "EVOLVES INTO:"
+      for _, evo in ipairs(evos) do
+        rows[#rows + 1] = " " .. speciesName(data, evo.species)
+                          .. " [" .. genTag(data, evo.species) .. "]"
+        rows[#rows + 1] = "   " .. condText(evo)
+      end
+    end
+    -- reverse lookup: what evolves INTO this species (shows Gen2 babies too)
+    local from = {}
+    for sp, d in pairs(data.pokemon) do
+      for _, evo in ipairs(d.evolutions or {}) do
+        if evo.species == species then from[#from + 1] = { sp = sp, evo = evo } end
+      end
+    end
+    if #from > 0 then
+      rows[#rows + 1] = ""
+      rows[#rows + 1] = "EVOLVES FROM:"
+      for _, f in ipairs(from) do
+        rows[#rows + 1] = " " .. speciesName(data, f.sp)
+                          .. " [" .. genTag(data, f.sp) .. "]"
+        rows[#rows + 1] = "   " .. condText(f.evo)
+      end
+    end
+    return rows
+  end
+
+  local EvoInfo = {}
+  EvoInfo.__index = EvoInfo
+  EvoInfo.isOpaque = true
+  EvoInfo.VISIBLE = 14 -- rows that fit under the title/divider
+
+  function EvoInfo.new(g, mon)
+    local self = setmetatable({}, EvoInfo)
+    self.game = g
+    local species = (type(mon) == "table" and mon.species) or mon
+    self.title = speciesName(g.data, species)
+    self.rows = buildRows(g.data, species)
+    self.scroll = 0
+    return self
+  end
+
+  function EvoInfo:update()
+    local input = self.game.input
+    if input:wasPressed("a") or input:wasPressed("b") then
+      if self.game.stack:top() == self then self.game.stack:pop() end
+      return
+    end
+    local maxScroll = math.max(0, #self.rows - EvoInfo.VISIBLE)
+    if input:wasPressed("down") then
+      self.scroll = math.min(maxScroll, self.scroll + 1)
+    elseif input:wasPressed("up") then
+      self.scroll = math.max(0, self.scroll - 1)
+    end
+  end
+
+  function EvoInfo:draw()
+    local Font = UI.Font
+    love.graphics.setColor(1, 1, 1, 1)
+    love.graphics.rectangle("fill", 0, 0, 160, 144)
+    love.graphics.setColor(0, 0, 0, 1)
+    Font.draw(self.title, 8, 4)
+    Font.draw("EVO INFO", 96, 4)
+    love.graphics.rectangle("fill", 0, 14, 160, 1)
+    local y = 20
+    local last = math.min(#self.rows, self.scroll + EvoInfo.VISIBLE)
+    for i = self.scroll + 1, last do
+      Font.draw(self.rows[i], 8, y)
+      y = y + 8
+    end
+    -- the standard GB "more below" marker (Theme.moreArrow, charmap $EE)
+    -- when the list runs past the visible window; DOWN scrolls
+    if last < #self.rows then Font.drawCode(UI.Theme.moreArrow, 150, 128) end
+    Font.draw("A/B:BACK", 8, 136)
+    love.graphics.setColor(1, 1, 1, 1)
+  end
+
+  mod.hooks:wrap("ui.party.submenu", function(next, g, items, mon, ctx)
+    items = next(g, items, mon, ctx) or items
+    if type(items) ~= "table" or not (mon and mon.species) then return items end
+    UI.insertAfter(items, "STATS", {
+      label = "EVO INFO",
+      onSelect = function(chosen)
+        g.stack:push(EvoInfo.new(g, chosen or mon))
+      end,
+    })
+    return items
   end)
 
   ----------------------------------------------------------------------------

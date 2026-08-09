@@ -24,6 +24,23 @@ with its sprite, type, base stats, catch rate, evolution, and exactly where
   Mareep/Elekid, Viridian Forest gets Hoothoot/Ledyba/Spinarak/Pineco,
   Pokemon Tower gets Murkrow/Misdreavus, and so on) — not a flat random
   chance on every route.
+- **Gen 2 on trainer teams** (opt-in): NPC trainers can have some of their
+  Gen 1 Pokemon swapped for Gen 2 counterparts. Two maps are used together —
+  the Gen 2 evolutions this mod adds (a trainer's Golbat becomes Crobat, Onix
+  a Steelix, Scyther a Scizor, Eevee an Espeon, and so on) plus a curated
+  same-niche table for the rest (Rattata->Sentret, Pidgey->Hoothoot,
+  Growlithe->Houndour, Geodude->Phanpy, Abra->Natu, ...). Which slots flip is
+  **deterministic per trainer** — a given trainer always fields the same team
+  across rematches instead of re-rolling every battle — and how many flip is
+  set by the NPC GEN2 TEAMS option. Boss signature moves (Brock's Bide, the
+  Elite Four's coverage move, the Champion's starter) still apply to whatever
+  now sits in that slot.
+- **EVO INFO menu**: a new entry in each Pokemon's party-menu action list
+  (next to STATS / SWITCH) opens a page listing that species' evolutions and
+  the exact condition for each, with Gen 1 and Gen 2 lines shown together and
+  tagged `[GEN1]` / `[GEN2]`. It reads the live evolution data, so it always
+  matches what the game will actually do (including this mod's added lines,
+  e.g. Eevee showing Espeon/Umbreon alongside the three Gen 1 eeveelutions).
 - The three Johto starters (Chikorita/Cyndaquil/Totodile) have their own
   small wild-spawn chance instead, since they have no canon wild habitat.
 - The 6 legendaries/mythical (Raikou, Entei, Suicune, Lugia, Ho-Oh, Celebi)
@@ -51,6 +68,8 @@ with its sprite, type, base stats, catch rate, evolution, and exactly where
 
 - **STARTER SPAWN** — OFF/RARE/COMMON/ALWAYS chance to find a wild starter.
 - **ROUTE GEN2 SPAWNS** — ON/OFF for all the thematic route placements.
+- **NPC GEN2 TEAMS** — OFF/RARE/HALF/ALWAYS: fraction of a trainer's eligible
+  Gen 1 Pokemon that are swapped for their Gen 2 counterparts (default OFF).
 - **DEBUG: ANY PORTED** — forces every wild encounter to a random pick from
   all 100 species in this mod, ignoring route theme and the other two
   options. Meant for testing/checking things out, not normal play.
