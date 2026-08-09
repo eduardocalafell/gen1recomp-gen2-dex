@@ -37,8 +37,9 @@ with its sprite, type, base stats, catch rate, evolution, and exactly where
   now sits in that slot.
 - **EVO INFO menu**: a new entry in each Pokemon's party-menu action list
   (next to STATS / SWITCH) opens a page listing that species' evolutions and
-  the exact condition for each, with Gen 1 and Gen 2 lines shown together and
-  tagged `[GEN1]` / `[GEN2]`. It reads the live evolution data, so it always
+  the exact condition for each — each with its 16x16 party icon — with Gen 1
+  and Gen 2 lines shown together and tagged `[GEN1]` / `[GEN2]`, plus an
+  "evolves from" section. It reads the live evolution data, so it always
   matches what the game will actually do (including this mod's added lines,
   e.g. Eevee showing Espeon/Umbreon alongside the three Gen 1 eeveelutions).
 - The three Johto starters (Chikorita/Cyndaquil/Totodile) have their own

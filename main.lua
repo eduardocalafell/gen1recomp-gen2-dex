@@ -1693,6 +1693,7 @@ return function(mod)
   --   reached through the stable `mod.ui` facade.
   ----------------------------------------------------------------------------
   local UI = mod.ui
+  local PartyMenu = require("src.ui.PartyMenu") -- for the 16x16 party icon
 
   local function prettyId(id)
     return (tostring(id):gsub("_", " "))
@@ -1733,20 +1734,26 @@ return function(mod)
     return (d and d.name) or sp
   end
 
-  -- Build the flat list of display rows once, at open time.
-  local function buildRows(data, species)
-    local rows = {}
+  -- Build a structured item list once, at open time. Each item is either a
+  -- flush-left header/text line (8px tall) or an evolution block (16px tall:
+  -- a 16x16 party icon on the left + a name/tag line over a condition line).
+  local function evoItem(data, sp, evo)
+    return { kind = "evo", species = sp,
+             name = speciesName(data, sp) .. "[" .. genTag(data, sp) .. "]",
+             cond = condText(evo) }
+  end
+
+  local function buildItems(data, species)
+    local items = {}
     local def = data.pokemon[species]
     local evos = (def and def.evolutions) or {}
     if #evos == 0 then
-      rows[#rows + 1] = "This POKeMON does"
-      rows[#rows + 1] = "not evolve."
+      items[#items + 1] = { kind = "text", text = "This POKeMON does" }
+      items[#items + 1] = { kind = "text", text = "not evolve." }
     else
-      rows[#rows + 1] = "EVOLVES INTO:"
+      items[#items + 1] = { kind = "text", text = "EVOLVES INTO:" }
       for _, evo in ipairs(evos) do
-        rows[#rows + 1] = " " .. speciesName(data, evo.species)
-                          .. " [" .. genTag(data, evo.species) .. "]"
-        rows[#rows + 1] = "   " .. condText(evo)
+        items[#items + 1] = evoItem(data, evo.species, evo)
       end
     end
     -- reverse lookup: what evolves INTO this species (shows Gen2 babies too)
@@ -1757,29 +1764,38 @@ return function(mod)
       end
     end
     if #from > 0 then
-      rows[#rows + 1] = ""
-      rows[#rows + 1] = "EVOLVES FROM:"
+      items[#items + 1] = { kind = "text", text = "" }
+      items[#items + 1] = { kind = "text", text = "EVOLVES FROM:" }
       for _, f in ipairs(from) do
-        rows[#rows + 1] = " " .. speciesName(data, f.sp)
-                          .. " [" .. genTag(data, f.sp) .. "]"
-        rows[#rows + 1] = "   " .. condText(f.evo)
+        items[#items + 1] = evoItem(data, f.sp, f.evo)
       end
     end
-    return rows
+    return items
   end
 
   local EvoInfo = {}
   EvoInfo.__index = EvoInfo
   EvoInfo.isOpaque = true
-  EvoInfo.VISIBLE = 14 -- rows that fit under the title/divider
+  EvoInfo.TOP = 18   -- first content row (under title + divider)
+  EvoInfo.BOTTOM = 132 -- last usable y before the A/B:BACK footer
+
+  local function itemHeight(it) return it.kind == "evo" and 16 or 8 end
 
   function EvoInfo.new(g, mon)
     local self = setmetatable({}, EvoInfo)
     self.game = g
     local species = (type(mon) == "table" and mon.species) or mon
     self.title = speciesName(g.data, species)
-    self.rows = buildRows(g.data, species)
+    self.items = buildItems(g.data, species)
     self.scroll = 0
+    -- max scroll = how far down we can go and still bottom-align the last item
+    local budget, fit = EvoInfo.BOTTOM - EvoInfo.TOP, 0
+    for i = #self.items, 1, -1 do
+      budget = budget - itemHeight(self.items[i])
+      if budget < 0 then break end
+      fit = fit + 1
+    end
+    self.maxScroll = math.max(0, #self.items - fit)
     return self
   end
 
@@ -1789,9 +1805,8 @@ return function(mod)
       if self.game.stack:top() == self then self.game.stack:pop() end
       return
     end
-    local maxScroll = math.max(0, #self.rows - EvoInfo.VISIBLE)
     if input:wasPressed("down") then
-      self.scroll = math.min(maxScroll, self.scroll + 1)
+      self.scroll = math.min(self.maxScroll, self.scroll + 1)
     elseif input:wasPressed("up") then
       self.scroll = math.max(0, self.scroll - 1)
     end
@@ -1805,15 +1820,27 @@ return function(mod)
     Font.draw(self.title, 8, 4)
     Font.draw("EVO INFO", 96, 4)
     love.graphics.rectangle("fill", 0, 14, 160, 1)
-    local y = 20
-    local last = math.min(#self.rows, self.scroll + EvoInfo.VISIBLE)
-    for i = self.scroll + 1, last do
-      Font.draw(self.rows[i], 8, y)
-      y = y + 8
+    local y = EvoInfo.TOP
+    local last = self.scroll
+    for i = self.scroll + 1, #self.items do
+      local it = self.items[i]
+      local h = itemHeight(it)
+      if y + h > EvoInfo.BOTTOM then break end
+      if it.kind == "evo" then
+        love.graphics.setColor(1, 1, 1, 1) -- baked icon grays draw true on white
+        PartyMenu.drawIcon(self.game, { species = it.species }, 8, y, false, 0)
+        love.graphics.setColor(0, 0, 0, 1)
+        Font.draw(it.name, 28, y)
+        Font.draw(it.cond, 28, y + 8)
+      else
+        Font.draw(it.text, 8, y)
+      end
+      y = y + h
+      last = i
     end
-    -- the standard GB "more below" marker (Theme.moreArrow, charmap $EE)
-    -- when the list runs past the visible window; DOWN scrolls
-    if last < #self.rows then Font.drawCode(UI.Theme.moreArrow, 150, 128) end
+    -- standard GB "more below" marker (Theme.moreArrow, charmap $EE) when the
+    -- list runs past the visible window; DOWN scrolls
+    if last < #self.items then Font.drawCode(UI.Theme.moreArrow, 150, 124) end
     Font.draw("A/B:BACK", 8, 136)
     love.graphics.setColor(1, 1, 1, 1)
   end
