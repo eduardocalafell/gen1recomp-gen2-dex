@@ -26,17 +26,9 @@
 --     scratchpad/fix_sprites.py: front re-fetched from the crystal/transparent
 --     variant + cropped to content bbox, back flood-filled from all 4 corners
 --     since no transparent back variant exists anywhere in the source repo).
---   * encounter.species hook -> route-aware wild placement. Gen1's encounter
---     tables are a FIXED 10-slot bucket system (src/world/Encounter.lua,
---     constants.encounterBuckets) and EVERY vanilla route already uses all 10
---     slots (verified against the live encounters.lua — no free slots
---     anywhere), so adding species by patching slots/buckets would mean
---     hand-rebalancing probability math on every touched route: real, but
---     high blast-radius if the arithmetic is wrong. Safer + already-proven
---     (CINDRAKE): roll AFTER the vanilla pick, gated by ctx.mapId, and
---     probabilistically substitute. Doesn't touch a single byte of vanilla
---     encounter data, so vanilla encounters are provably unaffected even if
---     this hook has a bug.
+--   * extended_encounter_table -> caller-owned weighted route slots. Native
+--     slots remain present; the library handles the expanded selection buckets.
+--     encounter.species remains only for the STARTER SPAWN override.
 --
 -- Known engine gaps discovered while building this batch (see
 -- [[gen1recomp-mod-dev]] memory for the full writeup):
@@ -1464,7 +1456,6 @@ return function(mod)
   local RATE = { off = 0, rare = 0.15, common = 0.5, always = 1.0 }
   local TRAINER_RATE = { off = 0, rare = 0.25, half = 0.5, always = 1.0 }
   local starterRate = RATE.common
-  local routeMonsOn = true
   local trainerRate = 0
 
   local function optionValue(game, key)
@@ -1477,20 +1468,16 @@ return function(mod)
 
   mod.hooks:wrap("input.step", function(next, game)
     starterRate = RATE[optionValue(game, "spawn")] or RATE.common
-    routeMonsOn = optionValue(game, "routemons") ~= "off"
     trainerRate = TRAINER_RATE[optionValue(game, "trainermons")] or 0
     return next()
   end)
 
   ----------------------------------------------------------------------------
-  -- 5) Thematic per-route wild placement for the #161-181 batch, based on
-  --    the REAL Kanto encounter tables (yellow/data/generated/encounters.lua)
-  --    — every vanilla route/area already uses all 10 of Gen1's fixed
-  --    encounter-bucket slots, so this rolls AFTER the vanilla pick and
-  --    substitutes by ctx.mapId instead of touching the encounter data
-  --    itself (see the file header for why). `chance` is checked once per
-  --    step that already resolved to a vanilla encounter on that route;
-  --    `options` picks uniformly among that route's new residents.
+  -- 5) Thematic encounters appended through Extended Encounter Table.
+  --    `chance` is the target combined share of this route's new species,
+  --    before starter overrides and additions from other mods. Aquatic routes
+  --    target surfing explicitly; other entries use grass/indoor encounters.
+  --    Registration happens at load time, so ROUTE GEN2 SPAWNS needs a restart.
   ----------------------------------------------------------------------------
   local ROUTE_ADDITIONS = {
     ROUTE_1          = { chance = 0.16, options = {
@@ -1513,17 +1500,17 @@ return function(mod)
     ROUTE_12         = { chance = 0.10, options = { { "WOOPER", 15, 17 } } },
     ROCK_TUNNEL_1F   = { chance = 0.12, options = { { "NATU", 16, 19 }, { "TYROGUE", 17, 20 } } },
     ROCK_TUNNEL_B1F  = { chance = 0.10, options = { { "HOUNDOUR", 20, 23 } } },
-    ROUTE_19         = { chance = 0.14, options = { { "CHINCHOU", 15, 30 }, { "CORSOLA", 15, 20 } } },
-    ROUTE_20         = { chance = 0.14, options = {
+    ROUTE_19         = { terrain = "water", chance = 0.14, options = { { "CHINCHOU", 15, 30 }, { "CORSOLA", 15, 20 } } },
+    ROUTE_20         = { terrain = "water", chance = 0.14, options = {
       { "CHINCHOU", 15, 25 }, { "LANTURN", 25, 35 }, { "REMORAID", 15, 20 }, { "MANTINE", 20, 25 },
     } },
     ROUTE_22         = { chance = 0.10, options = { { "GIRAFARIG", 3, 6 } } },
     ROUTE_23         = { chance = 0.10, options = { { "SKARMORY", 40, 44 } } },
-    SEAFOAM_ISLANDS_1F = { chance = 0.10, options = { { "QWILFISH", 25, 28 } } },
+    SEAFOAM_ISLANDS_1F = { terrain = "water", chance = 0.10, options = { { "QWILFISH", 25, 28 } } },
     SEAFOAM_ISLANDS_B1F = { chance = 0.12, options = { { "SWINUB", 20, 24 }, { "SMOOCHUM", 20, 24 } } },
     SEAFOAM_ISLANDS_B2F = { chance = 0.10, options = { { "DELIBIRD", 24, 28 } } },
-    SEAFOAM_ISLANDS_B3F = { chance = 0.10, options = { { "LANTURN", 27, 31 } } },
-    SEAFOAM_ISLANDS_B4F = { chance = 0.10, options = { { "LANTURN", 29, 33 } } },
+    SEAFOAM_ISLANDS_B3F = { terrain = "water", chance = 0.10, options = { { "LANTURN", 27, 31 } } },
+    SEAFOAM_ISLANDS_B4F = { terrain = "water", chance = 0.10, options = { { "LANTURN", 29, 33 } } },
     POWER_PLANT      = { chance = 0.14, options = { { "MAREEP", 28, 32 }, { "ELEKID", 28, 33 } } },
     POKEMON_MANSION_1F = { chance = 0.12, options = { { "SLUGMA", 24, 28 }, { "MAGBY", 24, 28 } } },
     SAFARI_ZONE_NORTH = { chance = 0.08, options = { { "TOGEPI", 20, 20 } } },
@@ -1546,6 +1533,46 @@ return function(mod)
     CERULEAN_CAVE_1F = { chance = 0.06, options = { { "UNOWN", 45, 50 } } },
   }
 
+  if mod.options:get("routemons") ~= "off" then
+    local encounters = mod.find("extended_encounter_table").exports
+    for mapId, addition in pairs(ROUTE_ADDITIONS) do
+      local terrain = addition.terrain or "grass"
+      local row = mod.content.encounters:get(mapId)
+      local area = row and row[terrain]
+      -- Some game versions omit a table. Do not invent an encounter rate or
+      -- silently move aquatic species into grass when their surf table is absent.
+      if area and area.rate > 0 and area.slots then
+        local prior = row["eet_" .. terrain]
+        local total = 0
+        if prior then
+          for _, weight in ipairs(prior.weights) do total = total + weight end
+        else
+          local buckets = area.buckets or mod.content.constants:get("encounterBuckets")
+          total = buckets[#buckets]
+        end
+        -- W / (total + W) approximates the old route chance. Spread each
+        -- species' share over its levels because the library accepts fixed levels.
+        -- Integer weights and byte-sized rolls make the final odds approximate.
+        local share = total * addition.chance / (1 - addition.chance) / #addition.options
+        local entries = {}
+        for _, option in ipairs(addition.options) do
+          local count = option[3] - option[2] + 1
+          local weight = math.max(count, math.floor(share + 0.5))
+          for level = option[2], option[3] do
+            local i = level - option[2]
+            entries[#entries + 1] = {
+              species = option[1], level = level,
+              weight = math.floor((i + 1) * weight / count) - math.floor(i * weight / count),
+            }
+          end
+        end
+        encounters.append(mod, mapId, terrain, entries)
+      elseif mod.log and mod.log.warn then
+        mod.log:warn("Gen 2 Dex: no active " .. terrain .. " encounter table for " .. mapId)
+      end
+    end
+  end
+
   mod.hooks:wrap("encounter.species", function(next, enc, ctx)
     enc = next(enc, ctx)
     if type(enc) == "table" and starterRate > 0
@@ -1553,15 +1580,6 @@ return function(mod)
       enc.species = WILD_BASES[math.floor(ctx.rng() * #WILD_BASES) + 1]
       if not enc.level or enc.level < 5 then enc.level = 5 end
       return enc
-    end
-    if type(enc) == "table" and routeMonsOn and ctx and ctx.mapId and ctx.rng then
-      local add = ROUTE_ADDITIONS[ctx.mapId]
-      if add and ctx.rng() < add.chance then
-        local opt = add.options[math.floor(ctx.rng() * #add.options) + 1]
-        local lo, hi = opt[2], opt[3]
-        enc.species = opt[1]
-        enc.level = lo + math.floor(ctx.rng() * (hi - lo + 1))
-      end
     end
     return enc
   end)

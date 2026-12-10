@@ -155,7 +155,7 @@ for r in parsed:
         parts = []
         for route, pct, lo, hi in spawn_index[sp_id]:
             lvl = f"Lv{lo}" if lo == hi else f"Lv{lo}-{hi}"
-            parts.append(f"{route} ({pct:.1f}%, {lvl})")
+            parts.append(f"{route} (~{pct:.1f}%, {lvl})")
         where = '<br>'.join(parts)
     elif sp_id in evolves_from:
         where = f"*Evolution only — from {evolves_from[sp_id]}*"
@@ -170,16 +170,18 @@ out.append("# Gen 2 Dex — species reference\n")
 out.append(
     "Every species this mod adds: sprite, type(s), base stats "
     "(HP/Atk/Def/Spe/Spc), catch rate, growth rate, evolution, and where it "
-    "spawns in the wild (route/area, the effective chance per encounter "
+    "spawns in the wild (route/area, the approximate target share per encounter "
     "step on that route, and the level range) — generated straight from "
     "`main.lua`'s `SPECIES`, `ROUTE_ADDITIONS`, `LEGENDARY_SPOTS`, and "
     "`:patch(...)` calls, so it can't drift out of sync with the code. "
     "Regenerate with `python tools/gen_pokedex_doc.py`.\n")
 out.append(
-    "Wild chance = the route's own trigger chance (checked once per "
-    "already-resolved vanilla encounter) split evenly across everything "
-    "listed for that route — see the main README for how the placement "
-    "hook works.\n")
+    "Wild percentages are approximate targets for the weighted extended tables, "
+    "with STARTER SPAWN set to OFF and no other encounter mods. Native slots "
+    "remain present; integer weights and 256-roll rounding affect actual odds. "
+    "Aquatic placements use surfing tables; other placements use grass/indoor "
+    "tables. Missing or inactive tables are skipped. The starter override can "
+    "replace any table result. See the main README for details.\n")
 out.append("| # | Sprite | Name | Type | HP/Atk/Def/Spe/Spc | Catch | Growth | Evolves | Wild location (chance, level) |")
 out.append("|---|---|---|---|---|---|---|---|---|")
 for r in rows:

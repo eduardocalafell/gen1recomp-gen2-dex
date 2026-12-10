@@ -10,7 +10,7 @@
   "category": "Content",
   "game_version": ">=0.1.37 <2.0.0",
   "priority": 100,
-  "dependencies": [],
+  "dependencies": ["extended_encounter_table@>=1.0.0"],
   "optional_dependencies": [],
   "conflicts": ["gen2_starters"],
   "permissions": ["engine_internals"],
