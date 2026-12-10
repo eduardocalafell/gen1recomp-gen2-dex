@@ -23,7 +23,10 @@ with its sprite, type, base stats, catch rate, evolution, and exactly where
   routes based on the vanilla encounter table's own theme (Power Plant gets
   Mareep/Elekid, Viridian Forest gets Hoothoot/Ledyba/Spinarak/Pineco,
   Pokemon Tower gets Murkrow/Misdreavus, and so on) — not a flat random
-  chance on every route.
+  chance on every route. These are weighted additions through **Extended
+  Encounter Table**, preserving native slots and composing with other mods.
+  Aquatic placements use surfing tables; other placements use grass/indoor
+  tables. Missing or inactive tables are skipped with a warning.
 - **Gen 2 on trainer teams** (opt-in): NPC trainers can have some of their
   Gen 1 Pokemon swapped for Gen 2 counterparts. Two maps are used together —
   the Gen 2 evolutions this mod adds (a trainer's Golbat becomes Crobat, Onix
@@ -69,11 +72,19 @@ with its sprite, type, base stats, catch rate, evolution, and exactly where
 
 - **STARTER SPAWN** — OFF/RARE/COMMON/ALWAYS chance to find a wild starter.
 - **ROUTE GEN2 SPAWNS** — ON/OFF for all the thematic route placements.
+  Set this in the launcher before starting the game; changes require a restart.
 - **NPC GEN2 TEAMS** — OFF/RARE/HALF/ALWAYS: fraction of a trainer's eligible
   Gen 1 Pokemon that are swapped for their Gen 2 counterparts (default OFF).
 - **DEBUG: ANY PORTED** — forces every wild encounter to a random pick from
   all 100 species in this mod, ignoring route theme and the other two
   options. Meant for testing/checking things out, not normal play.
+
+Route percentages in the species reference are approximate targets with no
+other encounter mods and STARTER SPAWN set to OFF. The library rounds integer
+weights to 256 possible rolls. Every level in the original range is retained
+as a fixed-level slot, so individual levels can have slightly different odds.
+Other mods adding slots change the relative shares. STARTER SPAWN remains an
+override after table selection and can replace a native or added encounter.
 
 ## Engine limits (and how this mod works around them)
 
@@ -113,9 +124,28 @@ from the original opaque rips in this mod's own build step.
 
 ## Install
 
+Install and enable [Extended Encounter Table 1.0.0 or later](https://github.com/xmiq-gen1recomp/extended_encounter_table) first (mod ID
+`extended_encounter_table`). It is a required dependency, loaded before this
+mod, and is distributed separately.
+
 Import the release zip through the launcher (FIND MODS / Import), or drop
 the folder into `mods/gen2_dex`. If you have the old `gen2_starters` mod,
 remove it first — this mod replaces it and both claim overlapping content.
+
+## Development checks
+
+With Python and `lupa` installed, run the encounter integration checks against
+a checkout of the dependency:
+
+```sh
+python tools/test_encounters.py --library ../extended_encounter_table/main.lua
+```
+
+Add `--game-data-root <pokemon-love2d folder>` to check imported Red, Blue and
+Yellow tables instead of fixtures. The checks use Lua 5.1 and the actual
+library with a simulated content registry and hook host; they do not launch
+the game or alter imported data. Regenerate the species reference with
+`python tools/gen_pokedex_doc.py` after editing placements.
 
 ## License
 
